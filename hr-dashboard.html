@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dayflow – HR Dashboard</title>
+
+<style>
+/* ... (Existing Styles) ... */
+:root{
+  --primary:#4361ee;
+  --secondary:#22c55e;
+  --danger:#ef4444;
+  --dark:#0f172a;
+  --bg:#f4f6fb;
+  --card:#ffffff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  display:grid;
+  grid-template-columns:260px 1fr;
+  height:100vh;
+  background:var(--bg);
+}
+
+/* SIDEBAR */
+.sidebar{
+  background:linear-gradient(180deg,#0f172a,#020617);
+  color:white;
+  padding:1.5rem;
+  display:flex;
+  flex-direction:column;
+}
+.sidebar h2{margin:0}
+.user{margin:15px 0}
+.badge{
+  background:var(--primary);
+  padding:4px 12px;
+  border-radius:20px;
+  font-size:12px;
+}
+.nav-btn{
+  margin-top:8px;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:rgba(255,255,255,0.1);
+  color:white;
+  text-align:left;
+  cursor:pointer;
+}
+.nav-btn.active,
+.nav-btn:hover{background:rgba(255,255,255,0.25)}
+.logout{margin-top:auto;background:var(--danger)}
+
+/* MAIN */
+.main{padding:1.5rem 2rem;overflow:auto}
+.section{display:none}
+.section.active{display:block}
+
+/* COMMON */
+.card{
+  background:var(--card);
+  padding:20px;
+  border-radius:16px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.08);
+  margin-bottom:20px;
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:20px;
+}
+
+/* HR TABLE STYLES */
+table{
+  width:100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+table th, table td{
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+table th{ color: #64748b; font-size: 14px; }
+
+/* LEAVE APPROVAL LIST */
+.approval-item{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+/* BANNER */
+.banner{
+  background:linear-gradient(135deg,var(--primary),#6d28d9);
+  color:white;
+  padding:25px;
+  border-radius:18px;
+  margin-bottom:20px;
+}
+
+/* UTILS */
+.green{background:var(--secondary);color:white}
+.blue{background:var(--primary);color:white}
+.red{background:var(--danger);color:white}
+button:disabled{background:#cbd5e1; cursor: not-allowed}
+
+/* ... (Rest of existing CSS) ... */
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+  <h2>Dayflow HR</h2>
+  <div class="user">
+    <p id="uName">HR Admin</p>
+    <span class="badge">Human Resources</span>
+  </div>
+
+  <button class="nav-btn active" onclick="show('dashboard',this)">🏠 Dashboard</button>
+  <button class="nav-btn" onclick="show('employees',this)">👥 Employee List</button>
+  <button class="nav-btn" onclick="show('approvals',this)">✅ Leave Approvals</button>
+  <button class="nav-btn" onclick="show('payroll',this)">💰 Payroll</button>
+
+  <button class="nav-btn logout" onclick="logout()">🚪 Logout</button>
+</aside>
+
+<main class="main">
+
+<section id="dashboard" class="section active">
+  <div class="banner">
+    <h2>HR Overview 👋</h2>
+    <p>Managing organization flow and staff requests.</p>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3>Total Staff</h3><h1>42</h1></div>
+    <div class="card"><h3>Pending Leaves</h3><h1 id="pendingCounter">2</h1></div>
+    <div class="card"><h3>Dept. Count</h3><h1>5</h1></div>
+    <div class="card"><h3>Avg Attendance</h3><h1>88%</h1></div>
+  </div>
+</section>
+
+<section id="employees" class="section">
+  <div class="card">
+    <h2>Employee Directory</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>ID</th>
+          <th>Department</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="empListBody">
+        </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="approvals" class="section">
+  <div class="card">
+    <h2>Leave Approval Requests</h2>
+    <div id="approvalList">
+      </div>
+  </div>
+</section>
+
+<section id="payroll" class="section">
+  <div class="card">
+    <h2>Payroll Administration</h2>
+    <p>Summary for current month cycle.</p>
+    <div class="notice">Next disbursement: 30th Oct</div>
+    <button class="blue">Generate All Slips</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* DATA MOCKUP */
+const employeeData = [
+  { name: "Arjun Singh", id: "DF001", dept: "Engineering", status: "Active" },
+  { name: "Sara Khan", id: "DF002", dept: "Design", status: "Active" },
+  { name: "Priya Roy", id: "DF003", dept: "Marketing", status: "On Leave" },
+  { name: "John Doe", id: "DF004", dept: "HR", status: "Active" }
+];
+
+let leaveRequests = [
+  { id: 101, name: "Arjun Singh", dates: "Oct 24 - Oct 25", reason: "Family Event" },
+  { id: 102, name: "Sara Khan", dates: "Oct 30", reason: "Medical" }
+];
+
+/* NAVIGATION */
+function show(id,btn){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+/* RENDER EMPLOYEES */
+function renderEmployees(){
+  const body = document.getElementById('empListBody');
+  body.innerHTML = employeeData.map(emp => `
+    <tr>
+      <td><b>${emp.name}</b></td>
+      <td>${emp.id}</td>
+      <td>${emp.dept}</td>
+      <td><span style="color:${emp.status === 'Active' ? 'var(--secondary)' : 'var(--danger)'}">${emp.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+/* RENDER APPROVALS */
+function renderApprovals(){
+  const list = document.getElementById('approvalList');
+  const counter = document.getElementById('pendingCounter');
+  counter.innerText = leaveRequests.length;
+
+  if(leaveRequests.length === 0){
+    list.innerHTML = "<p>No pending requests.</p>";
+    return;
+  }
+
+  list.innerHTML = leaveRequests.map(req => `
+    <div class="approval-item">
+      <div>
+        <strong>${req.name}</strong> <br>
+        <small>${req.dates} • ${req.reason}</small>
+      </div>
+      <div>
+        <button class="green" onclick="processLeave(${req.id}, 'Approved')">Approve</button>
+        <button class="red" onclick="processLeave(${req.id}, 'Rejected')">Reject</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function processLeave(id, action){
+  alert(`Request ${id} has been ${action}`);
+  leaveRequests = leaveRequests.filter(r => r.id !== id);
+  renderApprovals();
+}
+
+/* INIT */
+window.onload = () => {
+  renderEmployees();
+  renderApprovals();
+};
+
+function logout(){
+  localStorage.clear();
+  location.href="login.html";
+}
+</script>
+
+</body>
+</html>

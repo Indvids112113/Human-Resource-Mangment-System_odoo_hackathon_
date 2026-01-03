@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dayflow – HR Management</title>
+
+<style>
+body{
+  font-family: 'Inter', sans-serif;
+  margin:0;
+  display:grid;
+  grid-template-columns:240px 1fr;
+  height:100vh;
+}
+.sidebar{
+  background:#0f172a;
+  color:white;
+  padding:1.5rem;
+}
+.main{
+  padding:2rem;
+  background:#f8fafc;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:white;
+  border-radius:8px;
+  overflow:hidden;
+}
+th,td{
+  padding:12px;
+  border-bottom:1px solid #e2e8f0;
+}
+th{
+  background:#4361ee;
+  color:white;
+}
+.locked{
+  color:#ef4444;
+  font-weight:600;
+}
+button{
+  padding:6px 12px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+.unlock{
+  background:#22c55e;
+  color:white;
+}
+.search{
+  padding:10px;
+  width:300px;
+  margin-bottom:15px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <h2>Dayflow HR</h2>
+  <p>HR Management Panel</p>
+
+  <button style="width:100%;margin-top:20px"
+    onclick="location.href='dashboard.html'">
+    ← Back to Dashboard
+  </button>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <h2>Employee List</h2>
+
+  <input
+    id="search"
+    class="search"
+    placeholder="Search by name or email"
+    onkeyup="filterEmployees()"
+  >
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="empBody"></tbody>
+  </table>
+</main>
+
+<script>
+/* 🔐 HR ACCESS CHECK */
+const role = localStorage.getItem("role");
+if(role !== "HR"){
+  window.location.href = "dashboard.html";
+}
+
+/* 📥 FETCH EMPLOYEES */
+let employees = [];
+
+fetch("http://localhost:3000/employees")
+  .then(res => res.json())
+  .then(data => {
+    employees = data;
+    renderTable(data);
+  })
+  .catch(() => alert("Server not running"));
+
+function renderTable(list){
+  empBody.innerHTML = "";
+  list.forEach(e => {
+    empBody.innerHTML += `
+      <tr>
+        <td>${e.id}</td>
+        <td>${e.name}</td>
+        <td>${e.email}</td>
+        <td>${e.role}</td>
+        <td class="${e.is_locked ? 'locked' : ''}">
+          ${e.is_locked ? 'Locked' : 'Active'}
+        </td>
+        <td>
+          ${
+            e.is_locked
+              ? `<button class="unlock" onclick="unlockUser(${e.id})">Unlock</button>`
+              : '-'
+          }
+        </td>
+      </tr>
+    `;
+  });
+}
+
+/* 🔓 UNLOCK USER */
+function unlockUser(id){
+  fetch("http://localhost:3000/unlock",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({ userId:id })
+  })
+  .then(() => alert("User unlocked"))
+  .then(() => location.reload());
+}
+
+/* 🔍 SEARCH */
+function filterEmployees(){
+  const q = search.value.toLowerCase();
+  renderTable(
+    employees.filter(e =>
+      e.name.toLowerCase().includes(q) ||
+      e.email.toLowerCase().includes(q)
+    )
+  );
+}
+</script>
+
+</body>
+</html>
